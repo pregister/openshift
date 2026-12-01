@@ -81,7 +81,7 @@ spec:
     repoURL: ghcr.io/ullbergm/charts
     chart: newsreel
     # renovate: datasource=docker depName=ghcr.io/ullbergm/charts/newsreel
-    targetRevision: 0.13.1
+    targetRevision: 0.13.3
     helm:
       releaseName: newsreel
       valuesObject:
