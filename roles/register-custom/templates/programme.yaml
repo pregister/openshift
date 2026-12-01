@@ -54,7 +54,7 @@ metadata:
 spec:
   name: Programme
   group: Media
-  icon: sofa
+  icon: https://programme.apps.{{ .Values.cluster.name }}.{{ .Values.cluster.top_level_domain }}/favicon.svg
   iconColor: ""
   url: https://programme.apps.{{ .Values.cluster.name }}.{{ .Values.cluster.top_level_domain }}
   info: Library and playback

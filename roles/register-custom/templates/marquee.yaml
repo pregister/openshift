@@ -59,7 +59,7 @@ metadata:
 spec:
   name: marquee
   group: Media
-  icon: movie-open
+  icon: https://marquee.apps.{{ .Values.cluster.name }}.{{ .Values.cluster.top_level_domain }}/favicon.svg
   iconColor: ""
   url: https://marquee.apps.{{ .Values.cluster.name }}.{{ .Values.cluster.top_level_domain }}
   info: Manages your movie library

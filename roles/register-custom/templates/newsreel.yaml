@@ -59,7 +59,7 @@ metadata:
 spec:
   name: newsreel
   group: Media
-  icon: filmstrip-box-multiple
+  icon: https://newsreel.apps.{{ .Values.cluster.name }}.{{ .Values.cluster.top_level_domain }}/favicon.svg
   iconColor: ""
   url: https://newsreel.apps.{{ .Values.cluster.name }}.{{ .Values.cluster.top_level_domain }}
   info: YouTube archive
