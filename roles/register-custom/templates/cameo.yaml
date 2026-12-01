@@ -1,0 +1,124 @@
+# cameo: one-shot downloads, an address in and files in a folder. Argo installs
+# the chart from a private OCI registry. Three Secrets are made by hand and
+# are not in git: the repository credential for ghcr.io/ullbergm/charts in
+# openshift-gitops, and ghcr-pull (image pulls) and cameo-key (the API key)
+# in the cameo namespace.
+---
+kind: Namespace
+apiVersion: v1
+metadata:
+  name: cameo
+---
+kind: PersistentVolume
+apiVersion: v1
+metadata:
+  name: cameo-data-volume
+spec:
+  capacity:
+    storage: 1Mi
+  nfs:
+    server: {{ .Values.media.nfs.server }}
+    path: {{ .Values.media.nfs.path }}
+  accessModes:
+    - ReadWriteMany
+  claimRef:
+    namespace: cameo
+    name: cameo-data-volume
+  persistentVolumeReclaimPolicy: Retain
+  mountOptions:
+    - nfsvers=4.1
+    - nconnect=8
+    - hard
+    - noatime
+    - rsize=131072
+    - wsize=131072
+  volumeMode: Filesystem
+---
+kind: PersistentVolumeClaim
+apiVersion: v1
+metadata:
+  name: cameo-data-volume
+  namespace: cameo
+  labels:
+    kasten/skip: 'true'
+spec:
+  accessModes:
+    - ReadWriteMany
+  resources:
+    requests:
+      storage: 1Mi
+  volumeName: cameo-data-volume
+  storageClassName: ''
+  volumeMode: Filesystem
+---
+apiVersion: startpunkt.ullberg.us/v1
+kind: Application
+metadata:
+  name: cameo
+  namespace: cameo
+spec:
+  name: cameo
+  group: Media
+  icon: https://cameo.apps.{{ .Values.cluster.name }}.{{ .Values.cluster.top_level_domain }}/favicon.svg
+  iconColor: ""
+  url: https://cameo.apps.{{ .Values.cluster.name }}.{{ .Values.cluster.top_level_domain }}
+  info: One-shot downloads
+  location: 0
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cameo
+  namespace: openshift-gitops
+spec:
+  destination:
+    namespace: cameo
+    server: {{ .Values.spec.destination.server }}
+  project: default
+  source:
+    repoURL: ghcr.io/ullbergm/charts
+    chart: cameo
+    # renovate: datasource=docker depName=ghcr.io/ullbergm/charts/cameo
+    targetRevision: 0.1.1
+    helm:
+      releaseName: cameo
+      valuesObject:
+        openshift:
+          enabled: true
+        image:
+          pullSecrets:
+            - ghcr-pull
+        # The claim is the same NFS export as the other apps', so the
+        # downloads go in a folder of their own.
+        destinations:
+          - name: Videos
+            claim: cameo-data-volume
+            folder: media/cameo/videos
+          - name: Audio
+            claim: cameo-data-volume
+            folder: media/cameo/audio
+          - name: Galleries
+            claim: cameo-data-volume
+            folder: media/cameo/galleries
+        apiKey:
+          existingSecret: cameo-key
+        spa:
+          route:
+            enabled: true
+            host: cameo.apps.{{ .Values.cluster.name }}.{{ .Values.cluster.top_level_domain }}
+            tls:
+              termination: edge
+              insecureEdgeTerminationPolicy: Redirect
+  # Argo CD 2.12 does not know the Deployment status field
+  # terminatingReplicas, which fails the whole comparison.
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers:
+        - /status/terminatingReplicas
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true
