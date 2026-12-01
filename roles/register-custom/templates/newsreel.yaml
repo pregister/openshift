@@ -97,6 +97,14 @@ spec:
           existingClaim: newsreel-data-volume
         apiKey:
           existingSecret: newsreel-key
+        # Programme's web app and playback API read /api/v1 from their own
+        # namespace.
+        networkPolicy:
+          api:
+            ingressFrom:
+              - namespaceSelector:
+                  matchLabels:
+                    kubernetes.io/metadata.name: programme
         # Argo owns only the fields set here; the rest is configured in the UI.
         newsreelConfig:
           annotations:

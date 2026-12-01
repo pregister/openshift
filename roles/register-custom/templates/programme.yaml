@@ -1,13 +1,14 @@
 # Programme: the daily app for the movie and series libraries (browsing,
 # requests, the calendar, downloads) and the playback API for the Jellyfin
-# and Emby apps. It reads marquee and episodic through their APIs. Argo
-# installs two charts from a private OCI registry under one release name.
+# and Emby apps. It reads marquee, episodic and newsreel through their APIs.
+# Argo installs two charts from a private OCI registry under one release name.
 # Renovate raises the two chart versions as they are published, each on its
 # own, and each chart's version names its image.
-# Four Secrets are made by hand and are not in git, all in the programme
+# Five Secrets are made by hand and are not in git, all in the programme
 # namespace: ghcr-pull (image pulls), programme-key (the API key, key
-# "apiKey"), and programme-marquee and programme-episodic (keys "endpoint"
-# and "apiKey": the manager's cluster address and its API key).
+# "apiKey"), and programme-marquee, programme-episodic and
+# programme-newsreel (keys "endpoint" and "apiKey": the app's cluster
+# address and its API key).
 ---
 kind: Namespace
 apiVersion: v1
@@ -129,6 +130,7 @@ spec:
             secrets:
               - programme-marquee
               - programme-episodic
+              - programme-newsreel
             items:
               # requests: requested titles are added through the connection.
               # manage: an administrator's daily actions go through it too
@@ -158,6 +160,16 @@ spec:
                 tokenRef:
                   name: programme-episodic
                   key: apiKey
+              # The archive, read only.
+              - id: newsreel-main
+                name: Archive
+                backend: newsreel
+                endpointRef:
+                  name: programme-newsreel
+                  key: endpoint
+                tokenRef:
+                  name: programme-newsreel
+                  key: apiKey
             egress:
               dns:
                 namespace: openshift-dns
@@ -166,6 +178,8 @@ spec:
                 - namespace: marquee
                   port: 8080
                 - namespace: episodic
+                  port: 8080
+                - namespace: newsreel
                   port: 8080
     # The playback API for the phone, tablet and TV apps.
     - repoURL: ghcr.io/ullbergm/charts
@@ -215,6 +229,7 @@ spec:
             secrets:
               - programme-marquee
               - programme-episodic
+              - programme-newsreel
             items:
               - id: marquee-main
                 name: Movies
@@ -234,6 +249,16 @@ spec:
                 tokenRef:
                   name: programme-episodic
                   key: apiKey
+              # The archive, read only.
+              - id: newsreel-main
+                name: Archive
+                backend: newsreel
+                endpointRef:
+                  name: programme-newsreel
+                  key: endpoint
+                tokenRef:
+                  name: programme-newsreel
+                  key: apiKey
             egress:
               dns:
                 namespace: openshift-dns
@@ -242,6 +267,8 @@ spec:
                 - namespace: marquee
                   port: 8080
                 - namespace: episodic
+                  port: 8080
+                - namespace: newsreel
                   port: 8080
   # Argo CD 2.12 does not know the Deployment status field
   # terminatingReplicas, which fails the whole comparison.
