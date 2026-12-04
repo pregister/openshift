@@ -20,10 +20,10 @@ applications:
   jellyseerr: true
   plex: true
   prowlarr: true
-  radarr: true
+  radarr: false
   readarr: true
   sabnzbd: true
-  sonarr: true
+  sonarr: false
   tautulli: true
   filamentinventory: true
   poolchemicals: true
