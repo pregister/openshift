@@ -81,7 +81,7 @@ spec:
     repoURL: ghcr.io/ullbergm/charts
     chart: episodic
     # renovate: datasource=docker depName=ghcr.io/ullbergm/charts/episodic
-    targetRevision: 0.23.1
+    targetRevision: 0.27.1
     helm:
       releaseName: episodic
       valuesObject:
