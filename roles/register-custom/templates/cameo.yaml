@@ -79,7 +79,7 @@ spec:
     repoURL: ghcr.io/ullbergm/charts
     chart: cameo
     # renovate: datasource=docker depName=ghcr.io/ullbergm/charts/cameo
-    targetRevision: 0.2.0
+    targetRevision: 0.2.1
     helm:
       releaseName: cameo
       valuesObject:
