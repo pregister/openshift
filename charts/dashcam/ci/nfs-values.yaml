@@ -1,0 +1,8 @@
+image:
+  repository: registry.example.com/dashcam
+footage:
+  nfs:
+    server: nas.example.com
+    path: /export/dashcam
+  supplementalGroups:
+    - 5000

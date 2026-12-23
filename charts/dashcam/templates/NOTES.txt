@@ -1,0 +1,14 @@
+{{- if .Values.route.enabled }}
+The address of the app:
+
+  oc -n {{ .Release.Namespace }} get route {{ include "dashcam.fullname" . }} -o jsonpath='https://{.spec.host}{"\n"}'
+{{- else if .Values.ingress.enabled }}
+The app is at {{ .Values.ingress.host }}.
+{{- else }}
+To open the app at http://localhost:8080:
+
+  kubectl -n {{ .Release.Namespace }} port-forward service/{{ include "dashcam.fullname" . }} 8080:{{ .Values.service.port }}
+{{- end }}
+
+There is no login. Anyone who can open that address can watch the footage
+{{- if not .Values.footage.readOnly }} and delete it{{ end }}.

@@ -1,0 +1,156 @@
+{{- include "dashcam.check" . }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "dashcam.fullname" . }}
+  labels:
+    {{- include "dashcam.labels" . | nindent 4 }}
+spec:
+  # Only one copy can use the database.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "dashcam.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "dashcam.labels" . | nindent 8 }}
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 30
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+        fsGroupChangePolicy: OnRootMismatch
+        {{- with .Values.footage.supplementalGroups }}
+        supplementalGroups:
+          {{- toYaml . | nindent 10 }}
+        {{- end }}
+        {{- with .Values.podSecurityContext }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      containers:
+        - name: dashcam
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            runAsNonRoot: true
+            privileged: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          ports:
+            - name: http
+              containerPort: 8080
+          env:
+            - name: DASHCAM_LISTEN
+              value: ":8080"
+            - name: DASHCAM_LOG_LEVEL
+              value: {{ .Values.log.level | quote }}
+            - name: DASHCAM_LOG_FORMAT
+              value: {{ .Values.log.format | quote }}
+            - name: DASHCAM_FOOTAGE_DIR
+              value: /footage
+            - name: DASHCAM_FOOTAGE_READ_ONLY
+              value: {{ .Values.footage.readOnly | quote }}
+            - name: DASHCAM_DATA_DIR
+              value: /data
+            - name: DASHCAM_RESCAN_INTERVAL
+              value: {{ .Values.footage.rescanInterval | quote }}
+            - name: DASHCAM_PLAY_SETTLE
+              value: {{ .Values.footage.playSettle | quote }}
+            - name: DASHCAM_CLEANUP_DAYS
+              value: {{ .Values.footage.cleanupDays | quote }}
+            - name: DASHCAM_STITCH_AFTER_DAYS
+              value: {{ .Values.stitching.afterDays | quote }}
+            - name: DASHCAM_DELETE_SOURCE
+              value: {{ .Values.stitching.deleteSource | quote }}
+            - name: DASHCAM_STITCH_SETTLE
+              value: {{ .Values.stitching.settle | quote }}
+            - name: DASHCAM_INCOMPLETE_AFTER
+              value: {{ .Values.stitching.incompleteAfter | quote }}
+            - name: DASHCAM_TILE_WIDTH
+              value: {{ .Values.stitching.tileWidth | quote }}
+            - name: DASHCAM_TILE_HEIGHT
+              value: {{ .Values.stitching.tileHeight | quote }}
+            - name: DASHCAM_FPS
+              value: {{ .Values.stitching.fps | quote }}
+            - name: DASHCAM_TRANSCODE_MODE
+              value: {{ .Values.transcoder.mode | quote }}
+            - name: DASHCAM_TRANSCODE_WORKERS
+              value: {{ .Values.transcoder.workers | quote }}
+            - name: DASHCAM_TRANSCODE_THREADS
+              value: {{ .Values.transcoder.threads | quote }}
+            - name: DASHCAM_TRANSCODE_ENCODER
+              value: {{ .Values.transcoder.encoder | quote }}
+            - name: DASHCAM_TRANSCODE_PRESET
+              value: {{ .Values.transcoder.preset | quote }}
+            - name: DASHCAM_TRANSCODE_QUALITY
+              value: {{ .Values.transcoder.quality | quote }}
+            - name: DASHCAM_TRANSCODE_CACHE_SIZE
+              value: {{ .Values.transcoder.cacheSize | quote }}
+            {{- with .Values.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          # Neither looks at the footage, so a share that is away for a moment
+          # doesn't take the app down with it.
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 5
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: footage
+              mountPath: /footage
+              readOnly: {{ .Values.footage.readOnly }}
+            - name: data
+              mountPath: /data
+            - name: tmp
+              mountPath: /tmp
+      volumes:
+        - name: footage
+          persistentVolumeClaim:
+            claimName: {{ include "dashcam.footageClaim" . }}
+            readOnly: {{ .Values.footage.readOnly }}
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ include "dashcam.dataClaim" . }}
+        - name: tmp
+          emptyDir:
+            sizeLimit: {{ .Values.tmpSizeLimit }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
