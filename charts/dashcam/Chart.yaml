@@ -2,5 +2,5 @@ apiVersion: v2
 name: dashcam
 description: A viewer for Tesla dashcam and Sentry footage
 type: application
-version: 1.3.0
-appVersion: "1.3.0"
+version: 1.4.0
+appVersion: "1.4.0"
