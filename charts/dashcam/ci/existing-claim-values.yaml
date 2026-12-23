@@ -1,0 +1,17 @@
+image:
+  repository: registry.example.com/dashcam
+footage:
+  existingClaim: dashcam-footage
+  readOnly: false
+stitching:
+  afterDays: 30
+  deleteSource: true
+route:
+  enabled: false
+ingress:
+  enabled: true
+  className: nginx
+  host: dashcam.example.com
+  tlsSecretName: dashcam-tls
+podSecurityContext:
+  fsGroup: 1001

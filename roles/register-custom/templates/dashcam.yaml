@@ -1,0 +1,82 @@
+# dashcam: watches Tesla dashcam and Sentry footage. The chart is a copy of
+# charts/dashcam in the private repository pregister/tesla_dashcam, which also
+# builds the image. If the image is private, one Secret is made by hand and is
+# not in git: ghcr-pull (image pulls) in the dashcam namespace.
+---
+kind: Namespace
+apiVersion: v1
+metadata:
+  name: dashcam
+---
+apiVersion: startpunkt.ullberg.us/v1
+kind: Application
+metadata:
+  name: dashcam
+  namespace: dashcam
+spec:
+  name: Dashcam
+  group: Media
+  icon: https://dashcam.apps.{{ .Values.cluster.name }}.{{ .Values.cluster.top_level_domain }}/icon.svg
+  iconColor: ""
+  url: https://dashcam.apps.{{ .Values.cluster.name }}.{{ .Values.cluster.top_level_domain }}
+  info: Tesla dashcam and Sentry footage
+  location: 0
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: dashcam
+  namespace: openshift-gitops
+spec:
+  destination:
+    namespace: dashcam
+    server: {{ .Values.spec.destination.server }}
+  project: default
+  source:
+    path: charts/dashcam
+    repoURL: {{ .Values.spec.source.repoURL }}
+    targetRevision: {{ .Values.spec.source.targetRevision }}
+    helm:
+      releaseName: dashcam
+      valuesObject:
+        image:
+          repository: ghcr.io/pregister/tesla_dashcam
+          tag: main
+          pullPolicy: Always
+        imagePullSecrets:
+          - name: ghcr-pull
+        footage:
+          nfs:
+            server: {{ .Values.media.nfs.server }}
+            path: {{ .Values.media.nfs.path }}/tesla/TeslaCam
+            capacity: 1Mi
+            mountOptions:
+              - nfsvers=4.1
+              - nconnect=8
+              - hard
+              - noatime
+              - rsize=131072
+              - wsize=131072
+            labels:
+              kasten/skip: "true"
+          # The app can't delete footage until this is false.
+          readOnly: true
+        data:
+          # Never NFS: the database isn't safe there.
+          storageClassName: synology-iscsi
+          size: 50Gi
+        route:
+          host: dashcam.apps.{{ .Values.cluster.name }}.{{ .Values.cluster.top_level_domain }}
+  # Argo CD 2.12 does not know the Deployment status field
+  # terminatingReplicas, which fails the whole comparison.
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers:
+        - /status/terminatingReplicas
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

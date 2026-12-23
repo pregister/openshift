@@ -1,0 +1,47 @@
+{{- if .Values.footage.nfs.server }}
+apiVersion: v1
+kind: PersistentVolume
+metadata:
+  name: {{ include "dashcam.footageVolume" . }}
+  labels:
+    {{- include "dashcam.labels" . | nindent 4 }}
+spec:
+  capacity:
+    storage: {{ .Values.footage.nfs.capacity }}
+  accessModes:
+    - {{ include "dashcam.footageAccess" . }}
+  storageClassName: ""
+  persistentVolumeReclaimPolicy: Retain
+  {{- with .Values.footage.nfs.mountOptions }}
+  mountOptions:
+    {{- toYaml . | nindent 4 }}
+  {{- end }}
+  nfs:
+    server: {{ .Values.footage.nfs.server | quote }}
+    path: {{ .Values.footage.nfs.path | quote }}
+    readOnly: {{ .Values.footage.readOnly }}
+  # No other claim can take this volume.
+  claimRef:
+    apiVersion: v1
+    kind: PersistentVolumeClaim
+    namespace: {{ .Release.Namespace }}
+    name: {{ include "dashcam.footageClaim" . }}
+---
+apiVersion: v1
+kind: PersistentVolumeClaim
+metadata:
+  name: {{ include "dashcam.footageClaim" . }}
+  labels:
+    {{- include "dashcam.labels" . | nindent 4 }}
+    {{- with .Values.footage.nfs.labels }}
+    {{- toYaml . | nindent 4 }}
+    {{- end }}
+spec:
+  accessModes:
+    - {{ include "dashcam.footageAccess" . }}
+  storageClassName: ""
+  volumeName: {{ include "dashcam.footageVolume" . }}
+  resources:
+    requests:
+      storage: {{ .Values.footage.nfs.capacity }}
+{{- end }}

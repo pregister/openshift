@@ -1,0 +1,141 @@
+image:
+  # Where you pushed the image, for example
+  # image-registry.openshift-image-registry.svc:5000/dashcam/dashcam
+  repository: ""
+  # The chart's appVersion if empty.
+  tag: ""
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# The footage: a folder with one folder per car, each holding SentryClips and
+# SavedClips. Set either nfs.server and nfs.path, or existingClaim.
+footage:
+  nfs:
+    # The chart makes a volume and a claim for this share. Making a volume
+    # needs cluster-admin rights; without them, have someone make the claim for
+    # you and use existingClaim.
+    server: ""
+    path: ""
+    # Only for show: Kubernetes wants a number, but NFS doesn't enforce it.
+    capacity: 1Ti
+    mountOptions:
+      - nfsvers=4.1
+      - noatime
+    # More labels for the claim, such as kasten/skip: "true" to leave the
+    # footage out of backups.
+    labels: {}
+  # The name of a claim that already exists in this namespace.
+  existingClaim: ""
+  # Set to false to let people delete events, and to use cleanupDays or
+  # stitching.deleteSource. The share is then mounted for writing, and the pod
+  # needs permission to write on the NFS server.
+  readOnly: true
+  # Groups that may read the footage on the NFS server, by number. Not needed
+  # if everyone may read it.
+  supplementalGroups: []
+  # How often to look for new footage.
+  rescanInterval: 1m
+  # How long an event must be unchanged before it is indexed.
+  playSettle: 1m
+  # Delete events this many days after they were first indexed, unless someone
+  # keeps them. 0 is never. Needs readOnly: false for the originals.
+  cleanupDays: 0
+
+# Everything the app writes: its database, thumbnails, converted clips, exports
+# and stitched videos. This must be block or local storage, never NFS, because
+# the database (SQLite) isn't safe there.
+data:
+  # The cluster's default storage class if empty.
+  storageClassName: ""
+  # Room for transcoder.cacheSize, plus exports and stitched videos.
+  size: 50Gi
+  # Use this claim instead of making one.
+  existingClaim: ""
+  # Leave the claim behind when the chart is uninstalled.
+  keep: true
+
+# Converting clips that a browser can't play (HEVC, mostly) to H.264.
+transcoder:
+  # on-demand converts what someone watches. background also converts new
+  # footage as it arrives, which uses more CPU and more of the cache.
+  mode: on-demand
+  # How many clips are converted at once. Change it together with the CPU limit
+  # below: 2 to 4 CPUs for each worker works well.
+  workers: 1
+  # Threads for each worker. 0 shares the CPU limit between the workers.
+  threads: 0
+  # libx264 works everywhere. h264_nvenc, h264_qsv and h264_vaapi need a GPU
+  # and an image with its drivers.
+  encoder: libx264
+  # Faster presets make bigger files: ultrafast, superfast, veryfast, faster,
+  # fast, medium.
+  preset: veryfast
+  # 0 to 51. Lower looks better and takes more space.
+  quality: 23
+  # The clips that weren't watched for longest are removed above this size.
+  cacheSize: 20GB
+
+# Software transcoding uses all the CPU it is given, and little when idle.
+resources:
+  requests:
+    cpu: 500m
+    memory: 512Mi
+  limits:
+    cpu: "4"
+    memory: 4Gi
+
+# Turning old events into one smaller video with all cameras.
+stitching:
+  # Days after an event was first indexed. 0 is right away, -1 is never.
+  afterDays: -1
+  # Delete the originals once the stitched video was checked. Needs
+  # footage.readOnly: false.
+  deleteSource: false
+  # How long an event must be unchanged first.
+  settle: 10m
+  # How long to wait for missing clips.
+  incompleteAfter: 24h
+  # The size of each camera, and the frame rate. Exports use these too.
+  tileWidth: 1280
+  tileHeight: 960
+  fps: 30
+
+log:
+  level: info
+  format: json
+
+service:
+  port: 8080
+
+# There is no login: anyone who can open the address can watch the footage.
+route:
+  enabled: true
+  # Chosen by the cluster if empty.
+  host: ""
+  annotations:
+    haproxy.router.openshift.io/timeout: 10m
+
+# For clusters without routes. Turn off route.enabled as well.
+ingress:
+  enabled: false
+  className: ""
+  host: ""
+  annotations: {}
+  # The secret with the certificate, if any.
+  tlsSecretName: ""
+
+# The size of /tmp.
+tmpSizeLimit: 1Gi
+
+# Added to the pod's security context. OpenShift needs nothing here. Elsewhere,
+# fsGroup makes the data volume writable:
+#   fsGroup: 1001
+podSecurityContext: {}
+
+# More environment variables, such as DASHCAM_TRANSCODE_HW_DEVICE.
+extraEnv: []
+
+podAnnotations: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}
