@@ -1,3 +1,5 @@
+# Most settings of footage, transcoder, stitching and log can also be changed on the
+# app's settings page. What was changed there wins over the values here.
 image:
   # Where you pushed the image, for example
   # image-registry.openshift-image-registry.svc:5000/dashcam/dashcam
