@@ -41,7 +41,7 @@ spec:
       valuesObject:
         image:
           repository: ghcr.io/pregister/tesla_dashcam
-          tag: 1.4.1
+          tag: 1.4.2
           pullPolicy: Always
         imagePullSecrets:
           - name: ghcr-pull
