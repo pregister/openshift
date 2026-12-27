@@ -1,0 +1,153 @@
+{{- include "artstudio.check" . }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: {{ include "artstudio.fullname" . }}
+  labels:
+    {{- include "artstudio.labels" . | nindent 4 }}
+spec:
+  # Only one copy can use the database.
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      {{- include "artstudio.selector" . | nindent 6 }}
+  template:
+    metadata:
+      labels:
+        {{- include "artstudio.labels" . | nindent 8 }}
+      {{- with .Values.podAnnotations }}
+      annotations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      terminationGracePeriodSeconds: 30
+      {{- with .Values.imagePullSecrets }}
+      imagePullSecrets:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      securityContext:
+        runAsNonRoot: true
+        seccompProfile:
+          type: RuntimeDefault
+        fsGroupChangePolicy: OnRootMismatch
+        {{- with .Values.podSecurityContext }}
+        {{- toYaml . | nindent 8 }}
+        {{- end }}
+      containers:
+        - name: artstudio
+          image: "{{ .Values.image.repository }}:{{ .Values.image.tag | default .Chart.AppVersion }}"
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          securityContext:
+            runAsNonRoot: true
+            privileged: false
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop:
+                - ALL
+          ports:
+            - name: http
+              containerPort: 8080
+            {{- if .Values.guests.enabled }}
+            - name: guests
+              containerPort: 8081
+            {{- end }}
+          env:
+            - name: ARTSTUDIO_LISTEN
+              value: ":8080"
+            - name: ARTSTUDIO_LOG_LEVEL
+              value: {{ .Values.log.level | quote }}
+            - name: ARTSTUDIO_LOG_FORMAT
+              value: {{ .Values.log.format | quote }}
+            - name: ARTSTUDIO_DATA_DIR
+              value: /data
+            {{- if .Values.guests.enabled }}
+            - name: ARTSTUDIO_GUEST_LISTEN
+              value: ":8081"
+            - name: ARTSTUDIO_GUEST_URL
+              value: {{ required "Set guests.url." .Values.guests.url | quote }}
+            {{- end }}
+            {{- if .Values.import.existingClaim }}
+            - name: ARTSTUDIO_IMPORT_DIR
+              value: /import
+            {{- end }}
+            {{- with .Values.proxy.address }}
+            - name: ARTSTUDIO_PROXY
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.proxy.existingSecret }}
+            - name: ARTSTUDIO_PROXY_KEY
+              valueFrom:
+                secretKeyRef:
+                  name: {{ . }}
+                  key: key
+            {{- end }}
+            {{- with .Values.mqtt.address }}
+            - name: ARTSTUDIO_MQTT
+              value: {{ . | quote }}
+            {{- end }}
+            {{- with .Values.mqtt.existingSecret }}
+            - name: ARTSTUDIO_MQTT_USER
+              valueFrom:
+                secretKeyRef:
+                  name: {{ . }}
+                  key: username
+            - name: ARTSTUDIO_MQTT_PASSWORD
+              valueFrom:
+                secretKeyRef:
+                  name: {{ . }}
+                  key: password
+            {{- end }}
+            {{- with .Values.extraEnv }}
+            {{- toYaml . | nindent 12 }}
+            {{- end }}
+          # Neither looks at the frame, so the page can say what is wrong with it.
+          livenessProbe:
+            httpGet:
+              path: /healthz
+              port: http
+            periodSeconds: 30
+            timeoutSeconds: 10
+            failureThreshold: 5
+          readinessProbe:
+            httpGet:
+              path: /readyz
+              port: http
+            periodSeconds: 10
+            timeoutSeconds: 5
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          volumeMounts:
+            - name: data
+              mountPath: /data
+            {{- if .Values.import.existingClaim }}
+            - name: import
+              mountPath: /import
+              readOnly: true
+            {{- end }}
+      volumes:
+        - name: data
+          persistentVolumeClaim:
+            claimName: {{ include "artstudio.dataClaim" . }}
+        {{- with .Values.import.existingClaim }}
+        - name: import
+          persistentVolumeClaim:
+            claimName: {{ . }}
+            readOnly: true
+        {{- end }}
+      {{- with .Values.nodeSelector }}
+      nodeSelector:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.tolerations }}
+      tolerations:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}
+      {{- with .Values.affinity }}
+      affinity:
+        {{- toYaml . | nindent 8 }}
+      {{- end }}

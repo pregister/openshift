@@ -1,0 +1,93 @@
+image:
+  # Where you pushed the image, for example
+  # image-registry.openshift-image-registry.svc:5000/artstudio/artstudio
+  repository: ""
+  # The chart's appVersion if empty.
+  tag: ""
+  pullPolicy: IfNotPresent
+imagePullSecrets: []
+
+# The ESP32 with the Bluetooth proxy. Leave the address empty to set it on the
+# page of the app. The pod must be able to reach it on port 6053.
+proxy:
+  # Use the IP address: names that end in .local don't work in a cluster.
+  address: ""
+  # The name of a secret with the encryption key of ESPHome, under "key".
+  existingSecret: ""
+
+# The MQTT broker of Home Assistant, to show the frame there. Off if empty.
+mqtt:
+  # Like 192.168.1.10, or mqtts://broker.example.com
+  address: ""
+  # The name of a secret with "username" and "password", if the broker needs them.
+  existingSecret: ""
+
+# The pictures and the database, which also has the Bluetooth key of the frame.
+# This must be block or local storage, never NFS, because the database (SQLite)
+# isn't safe there.
+data:
+  # The cluster's default storage class if empty.
+  storageClassName: ""
+  size: 10Gi
+  # Use this claim instead of making one.
+  existingClaim: ""
+  # Leave the claim behind when the chart is uninstalled.
+  keep: true
+
+# A folder whose pictures are added by themselves. It is only read, so NFS is fine here.
+import:
+  # The claim with the folder. Off if empty.
+  existingClaim: ""
+
+# A page on another port, on which guests can only send photos. Make a route or
+# load balancer for the port "guests" of the service yourself, and never for the
+# other one if strangers can reach it.
+guests:
+  enabled: false
+  # How phones reach it, like https://photos.example.com
+  url: ""
+  port: 8081
+
+# Memory is for decoding large photos: 120 megapixels need the most.
+resources:
+  requests:
+    cpu: 50m
+    memory: 128Mi
+  limits:
+    cpu: "2"
+    memory: 1536Mi
+
+log:
+  level: info
+  format: json
+
+service:
+  port: 8080
+
+# There is no login: anyone who can open the address can change the pictures.
+route:
+  enabled: true
+  # Chosen by the cluster if empty.
+  host: ""
+  annotations:
+    haproxy.router.openshift.io/timeout: 2m
+
+# For clusters without routes. Turn off route.enabled as well.
+ingress:
+  enabled: false
+  className: ""
+  host: ""
+  annotations: {}
+  # The secret with the certificate, if any.
+  tlsSecretName: ""
+
+# Added to the pod's security context. OpenShift needs nothing here. Elsewhere,
+# fsGroup makes the data volume writable:
+#   fsGroup: 1001
+podSecurityContext: {}
+
+extraEnv: []
+podAnnotations: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}

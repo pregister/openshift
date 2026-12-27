@@ -1,0 +1,67 @@
+# artstudio: sends pictures to a SwitchBot AI Art Frame 2 through an ESP32. The
+# chart is a copy of charts/artstudio in the private repository
+# pregister/art_studio, which also builds the image. If the image is private, one
+# Secret is made by hand and is not in git: ghcr-pull (image pulls) in the
+# artstudio namespace. The ESP32 and its key are set on the page of the app.
+---
+kind: Namespace
+apiVersion: v1
+metadata:
+  name: artstudio
+---
+apiVersion: startpunkt.ullberg.us/v1
+kind: Application
+metadata:
+  name: artstudio
+  namespace: artstudio
+spec:
+  name: Art Studio
+  group: Media
+  icon: https://artstudio.apps.{{ .Values.cluster.name }}.{{ .Values.cluster.top_level_domain }}/icon.svg
+  iconColor: ""
+  url: https://artstudio.apps.{{ .Values.cluster.name }}.{{ .Values.cluster.top_level_domain }}
+  info: Pictures for the art frame
+  location: 0
+---
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: artstudio
+  namespace: openshift-gitops
+spec:
+  destination:
+    namespace: artstudio
+    server: {{ .Values.spec.destination.server }}
+  project: default
+  source:
+    path: charts/artstudio
+    repoURL: {{ .Values.spec.source.repoURL }}
+    targetRevision: {{ .Values.spec.source.targetRevision }}
+    helm:
+      releaseName: artstudio
+      valuesObject:
+        image:
+          repository: ghcr.io/pregister/art_studio
+          tag: 0.2.0
+          pullPolicy: Always
+        imagePullSecrets:
+          - name: ghcr-pull
+        data:
+          # Never NFS: the database isn't safe there.
+          storageClassName: synology-iscsi
+          size: 10Gi
+        route:
+          host: artstudio.apps.{{ .Values.cluster.name }}.{{ .Values.cluster.top_level_domain }}
+  # Argo CD 2.12 does not know the Deployment status field
+  # terminatingReplicas, which fails the whole comparison.
+  ignoreDifferences:
+    - group: apps
+      kind: Deployment
+      jsonPointers:
+        - /status/terminatingReplicas
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    syncOptions:
+      - ServerSideApply=true

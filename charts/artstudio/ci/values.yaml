@@ -1,0 +1,14 @@
+image:
+  repository: registry.example.com/artstudio
+proxy:
+  address: 192.0.2.10
+  existingSecret: artstudio-proxy
+mqtt:
+  address: 192.0.2.11
+  existingSecret: artstudio-mqtt
+ingress:
+  enabled: true
+  host: art.example.com
+guests:
+  enabled: true
+  url: https://photos.example.com
