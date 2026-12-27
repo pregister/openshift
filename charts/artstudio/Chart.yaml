@@ -2,5 +2,5 @@ apiVersion: v2
 name: artstudio
 description: Pictures for a SwitchBot AI Art Frame 2, without a cloud
 type: application
-version: 0.5.1
-appVersion: "0.5.1"
+version: 0.6.0
+appVersion: "0.6.0"
