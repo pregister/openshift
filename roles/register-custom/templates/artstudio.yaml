@@ -50,6 +50,14 @@ spec:
           # Never NFS: the database isn't safe there.
           storageClassName: synology-iscsi
           size: 10Gi
+        # The MQTT broker of Home Assistant. Its address is in a Secret made by
+        # hand, because this repository is public. It has no login.
+        extraEnv:
+          - name: ARTSTUDIO_MQTT
+            valueFrom:
+              secretKeyRef:
+                name: artstudio-mqtt
+                key: address
         route:
           host: artstudio.apps.{{ .Values.cluster.name }}.{{ .Values.cluster.top_level_domain }}
   # Argo CD 2.12 does not know the Deployment status field
