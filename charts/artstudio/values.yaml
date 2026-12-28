@@ -15,7 +15,8 @@ proxy:
   # The name of a secret with the encryption key of ESPHome, under "key".
   existingSecret: ""
 
-# The MQTT broker of Home Assistant, to show the frame there. Off if empty.
+# The MQTT broker of Home Assistant, to show the frame there. Leave the address
+# empty to set it on the page of the app.
 mqtt:
   # Like 192.168.1.10, or mqtts://broker.example.com
   address: ""
