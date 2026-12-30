@@ -1,7 +1,6 @@
 # dashcam: watches Tesla dashcam and Sentry footage. The chart is a copy of
 # charts/dashcam in the private repository pregister/tesla_dashcam, which also
-# builds the image. If the image is private, one Secret is made by hand and is
-# not in git: ghcr-pull (image pulls) in the dashcam namespace.
+# builds the image. The image is public, so it needs no pull secret.
 ---
 kind: Namespace
 apiVersion: v1
@@ -41,10 +40,8 @@ spec:
       valuesObject:
         image:
           repository: ghcr.io/pregister/tesla_dashcam
-          tag: 1.11.0
+          tag: 1.12.0
           pullPolicy: Always
-        imagePullSecrets:
-          - name: ghcr-pull
         footage:
           nfs:
             server: {{ .Values.media.nfs.server }}
