@@ -33,3 +33,17 @@ helm.sh/chart: {{ .Chart.Name }}-{{ .Chart.Version }}
 {{- fail "mqtt.existingSecret needs mqtt.address." -}}
 {{- end -}}
 {{- end -}}
+
+{{/* The cluster chooses the host of a route without one. Nobody here knows it then, but
+the router only passes on requests for that host. */}}
+{{- define "artstudio.hosts" -}}
+{{- $service := printf "%s.%s" (include "artstudio.fullname" .) .Release.Namespace -}}
+{{- $hosts := concat .Values.hosts (list $service (printf "%s.svc" $service)) -}}
+{{- if .Values.route.enabled -}}
+{{- $hosts = append $hosts (.Values.route.host | default "*") -}}
+{{- end -}}
+{{- if .Values.ingress.enabled -}}
+{{- $hosts = append $hosts .Values.ingress.host -}}
+{{- end -}}
+{{- join "," $hosts -}}
+{{- end -}}

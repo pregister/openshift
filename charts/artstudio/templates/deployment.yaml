@@ -59,6 +59,12 @@ spec:
           env:
             - name: ARTSTUDIO_LISTEN
               value: ":8080"
+            - name: ARTSTUDIO_HOSTS
+              value: {{ include "artstudio.hosts" . | quote }}
+            {{- with .Values.goMemoryLimit }}
+            - name: GOMEMLIMIT
+              value: {{ . | quote }}
+            {{- end }}
             - name: ARTSTUDIO_LOG_LEVEL
               value: {{ .Values.log.level | quote }}
             - name: ARTSTUDIO_LOG_FORMAT

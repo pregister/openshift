@@ -49,6 +49,14 @@ guests:
   url: ""
   port: 8081
 
+# More names under which browsers open the page, or other programs the API. The
+# host of the route or ingress and the name of the service are always allowed.
+hosts: []
+
+# Go cleans up more often before it reaches this. Keep it a little below the
+# memory limit, and change both together.
+goMemoryLimit: 1300MiB
+
 # Memory is for decoding large photos: 120 megapixels need the most.
 resources:
   requests:
