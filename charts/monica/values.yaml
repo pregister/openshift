@@ -27,7 +27,7 @@ monica:
   image:
     # renovate: docker-image versioning=loose
     repository: monica
-    tag: 4.1.2-fpm-alpine
+    tag: 6.0.0-fpm-alpine
     pullPolicy: IfNotPresent
 
   serviceAccount:
