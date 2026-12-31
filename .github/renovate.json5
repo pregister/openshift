@@ -68,12 +68,12 @@
         },
         {
             customType: 'regex',
-            description: 'Update the chart version of an Argo CD Application that takes its chart from an OCI registry',
+            description: 'Update the chart version (OCI registry) or the image tag of an Argo CD Application',
             managerFilePatterns: [
                 '/(^|/)[^\\.]*\\.ya?ml$/',
             ],
             matchStrings: [
-                '#\\s?renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>\\S+)\\s+targetRevision:\\s?(?<currentValue>\\S+)',
+                '#\\s?renovate: datasource=(?<datasource>[a-z-]+) depName=(?<depName>\\S+)\\s+(?:targetRevision|tag):\\s?(?<currentValue>\\S+)',
             ],
             versioningTemplate: 'semver',
         },

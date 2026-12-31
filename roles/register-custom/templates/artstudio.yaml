@@ -42,6 +42,7 @@ spec:
       valuesObject:
         image:
           repository: ghcr.io/pregister/art_studio
+          # renovate: datasource=docker depName=ghcr.io/pregister/art_studio
           tag: 0.11.0
           # So that it also starts without the internet, where the image already is.
           pullPolicy: IfNotPresent
