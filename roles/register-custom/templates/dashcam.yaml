@@ -41,7 +41,7 @@ spec:
         image:
           repository: ghcr.io/pregister/tesla_dashcam
           # renovate: datasource=docker depName=ghcr.io/pregister/tesla_dashcam
-          tag: 1.13.0
+          tag: 1.14.0
         footage:
           nfs:
             server: {{ .Values.media.nfs.server }}
